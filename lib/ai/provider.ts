@@ -6,6 +6,8 @@ import { assertServerOnly } from '@/lib/server-only';
 
 assertServerOnly('lib/ai/provider');
 
+export const DEFAULT_MODEL = 'google/gemini-3-flash-preview';
+
 export const openrouter = createOpenRouter({
 	apiKey: env.OPENROUTER_API_KEY,
 });

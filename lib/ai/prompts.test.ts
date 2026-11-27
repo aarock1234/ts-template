@@ -19,9 +19,11 @@ describe('loadPrompt', () => {
 
 	it('loads a prompt and resolves directives', async () => {
 		const { loadPrompt } = await import('@/lib/ai/prompts');
-		const vars = { RESPONSE_SCHEMA: '{"type":"object"}' };
+		const vars = {
+			RESPONSE_SCHEMA: '{"type":"object"}',
+		};
 
-		const result = loadPrompt('example', vars);
+		const result = loadPrompt('summarize-document', vars);
 
 		expect(result).toContain('{"type":"object"}');
 		expect(result).not.toContain('{{RESPONSE_SCHEMA}}');
@@ -30,7 +32,8 @@ describe('loadPrompt', () => {
 	it('throws when a directive is unresolved', async () => {
 		const { loadPrompt } = await import('@/lib/ai/prompts');
 
-		expect(() => loadPrompt('example')).toThrow('unresolved directive {{RESPONSE_SCHEMA}}');
+		// @ts-expect-error the types require RESPONSE_SCHEMA; this exercises the runtime check.
+		expect(() => loadPrompt('summarize-document', {})).toThrow('unresolved directive {{RESPONSE_SCHEMA}}');
 	});
 
 	it('throws when variables are unused', async () => {
@@ -40,6 +43,8 @@ describe('loadPrompt', () => {
 			UNUSED: 'value',
 		};
 
-		expect(() => loadPrompt('example', vars)).toThrow('unused vars passed to prompt "example": UNUSED');
+		expect(() => loadPrompt('summarize-document', vars)).toThrow(
+			'unused vars passed to prompt "summarize-document": UNUSED'
+		);
 	});
 });

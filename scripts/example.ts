@@ -1,14 +1,12 @@
 import { parseArgs } from 'node:util';
 
 import type { ModelMessage } from 'ai';
-import { z } from 'zod';
 
-import { openrouter, providerOptions } from '@/lib/ai/provider';
+import { DEFAULT_MODEL, openrouter, providerOptions } from '@/lib/ai/provider';
 import { loadPrompt, schemaBlock } from '@/lib/ai/prompts';
 import { structured } from '@/lib/ai/structured';
+import { documentSummarySchema } from '@/lib/documents/summary';
 import { logger } from '@/lib/log';
-
-const DEFAULT_MODEL = 'google/gemini-3-flash-preview';
 
 const parseOptions = {
 	options: {
@@ -25,23 +23,7 @@ const parseOptions = {
 	strict: true,
 } as const;
 
-const summarySchema = z
-	.object({
-		title: z.string().meta({
-			description: 'a brief title for the document',
-		}),
-		summary: z.string().meta({
-			description: 'a 2-3 sentence summary',
-		}),
-		keyPoints: z.array(z.string()).meta({
-			description: 'the main points as a list',
-		}),
-	})
-	.meta({
-		title: 'DocumentSummary',
-		description: 'a structured summary of a document',
-	});
-
+// summarizes the text given with --input and prints the structured result.
 async function run(signal: AbortSignal): Promise<void> {
 	const { values } = parseArgs(parseOptions);
 
@@ -60,8 +42,8 @@ async function run(signal: AbortSignal): Promise<void> {
 		'starting'
 	);
 
-	const instructions = loadPrompt('example', {
-		RESPONSE_SCHEMA: schemaBlock(summarySchema),
+	const instructions = loadPrompt('summarize-document', {
+		RESPONSE_SCHEMA: schemaBlock(documentSummarySchema),
 	});
 	const messages: ModelMessage[] = [
 		{
@@ -77,7 +59,7 @@ async function run(signal: AbortSignal): Promise<void> {
 		abortSignal: signal,
 	};
 
-	const result = await structured(summarySchema, structuredOptions);
+	const result = await structured(documentSummarySchema, structuredOptions);
 
 	log.info('done');
 	console.log(JSON.stringify(result, null, 2));

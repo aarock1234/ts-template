@@ -4,4 +4,9 @@ node_modules/
 coverage/
 pnpm-lock.yaml
 next-env.d.ts
+# [database]
 lib/db/migrations/
+# [/database]
+# [ai]
+lib/ai/prompts.generated.ts
+# [/ai]

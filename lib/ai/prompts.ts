@@ -4,18 +4,17 @@ import { join } from 'node:path';
 import type { z } from 'zod';
 import { toJSONSchema } from 'zod/v4/core';
 
+import { DIRECTIVE_PATTERN, PROMPT_EXTENSION, PROMPTS_DIR } from '@/lib/ai/prompt-template';
+import type { PromptVariables } from '@/lib/ai/prompts.generated';
 import { env, NodeEnv } from '@/lib/config/env';
 import { assertServerOnly } from '@/lib/server-only';
 
 assertServerOnly('lib/ai/prompts');
 
-// resolved from the working directory, not this file: a bundled server module no longer
-// sits beside the source tree, while Next.js, the standalone server, and scripts all run
-// from the project root.
-const PROMPTS_DIR = join(process.cwd(), 'prompts');
-const DIRECTIVE_PATTERN = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
+export type PromptName = keyof PromptVariables;
 
-type PromptVars = Record<string, string>;
+// the variables a prompt requires: exactly the directives its Markdown file uses.
+export type PromptVars<TName extends PromptName> = Record<PromptVariables[TName], string>;
 
 // cache raw prompt bodies outside development so request handlers don't hit the disk
 // on every call. in dev, skipping the cache keeps edits to prompts/*.md live.
@@ -31,7 +30,7 @@ function readPrompt(name: string): string {
 		}
 	}
 
-	const filePath = join(PROMPTS_DIR, `${name}.md`);
+	const filePath = join(PROMPTS_DIR, `${name}${PROMPT_EXTENSION}`);
 	const content = readFileSync(filePath, 'utf-8');
 
 	if (shouldCache) {
@@ -42,13 +41,15 @@ function readPrompt(name: string): string {
 }
 
 // loads a prompt template from prompts/{name}.md and resolves {{DIRECTIVE}} placeholders.
-// throws on unresolved directives or unused variables (bidirectional validation).
-export function loadPrompt(name: string, vars: PromptVars = {}): string {
+// names and variables are checked at compile time against the generated prompt types, and
+// again here, because a prompt file can change without the types being regenerated.
+export function loadPrompt<TName extends PromptName>(name: TName, vars: PromptVars<TName>): string {
+	const values: Record<string, string | undefined> = vars;
 	const template = readPrompt(name);
 	const usedVars = new Set<string>();
 
 	const content = template.replace(DIRECTIVE_PATTERN, (_match, key: string) => {
-		const value = vars[key];
+		const value = values[key];
 
 		if (value === undefined) {
 			throw new Error(`unresolved directive {{${key}}} in prompt "${name}"`);
@@ -59,7 +60,7 @@ export function loadPrompt(name: string, vars: PromptVars = {}): string {
 		return value;
 	});
 
-	const unusedVars = Object.keys(vars).filter(k => !usedVars.has(k));
+	const unusedVars = Object.keys(values).filter(key => !usedVars.has(key));
 
 	if (unusedVars.length > 0) {
 		throw new Error(`unused vars passed to prompt "${name}": ${unusedVars.join(', ')}`);
