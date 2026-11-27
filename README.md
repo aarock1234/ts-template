@@ -21,7 +21,7 @@ pnpm template:setup --yes                         # keep everything
 pnpm template:setup --yes --no-ai --no-docker     # drop AI and Docker
 ```
 
-Flags: `--ai`, `--database`, and `--docker` (each defaults to keeping the feature; prefix with `no-` to drop it), and `--yes` to skip the form.
+Flags: `--name` (defaults to the directory name), `--ai`, `--database`, and `--docker` (each defaults to keeping the feature; prefix with `no-` to drop it), and `--yes` to skip the form.
 
 <!-- [/setup] -->
 
@@ -176,3 +176,7 @@ Configured via environment variables. Copy `.env.example` to `.env` to get start
 - `LOG_LEVEL` (default `info`): debug, info, warn, error
 - `NODE_ENV` (default `development`): development, production, test
 - `SKIP_ENV_VALIDATION`: set to `true` to leave the required variables unvalidated, for CI and builds without secrets <!-- [runtime-secrets] -->
+
+## License
+
+[Elastic License 2.0](LICENSE)
