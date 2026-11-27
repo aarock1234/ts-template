@@ -1,26 +1,28 @@
 services:
     app:
         build: .
-        env_file: .env
+        env_file:
+            - path: .env
+              required: false
+        environment:
+            DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app
         ports:
             - '3000:3000'
+        depends_on:
+            postgres:
+                condition: service_healthy
         restart: unless-stopped
-        # note: DATABASE_URL in .env must point at a reachable Postgres.
-        # when using the bundled postgres profile (docker compose --profile postgres up),
-        # set DATABASE_URL=postgresql://postgres:postgres@postgres:5432/app
 
     postgres:
-        profiles:
-            - postgres
         image: postgres:18-alpine
         environment:
             POSTGRES_USER: postgres
             POSTGRES_PASSWORD: postgres
             POSTGRES_DB: app
         ports:
-            - '5432:5432'
+            - '127.0.0.1:5432:5432'
         volumes:
-            - pgdata:/var/lib/postgresql/data
+            - postgres-data:/var/lib/postgresql
         restart: unless-stopped
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -U postgres -d app']
@@ -29,4 +31,4 @@ services:
             retries: 5
 
 volumes:
-    pgdata:
+    postgres-data:
