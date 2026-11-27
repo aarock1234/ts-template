@@ -15,24 +15,25 @@ pnpm dev
 
 ```
 ts-template/
-├── app/                  Next.js App Router (pages, layouts, API routes)
+├── app/                  Next.js App Router (pages, layouts, route handlers)
 ├── lib/
-│   ├── ai/               AI SDK utilities (provider, prompts, structured, stream)
+│   ├── ai/               AI SDK utilities (provider, prompts, structured output)
 │   ├── config/           Zod-validated environment config
 │   ├── db/               Drizzle ORM (connection, schema, migrations)
 │   ├── concurrency.ts    Bounded parallel execution (p-limit)
 │   ├── errors.ts         Application error types
 │   ├── log.ts            Pino structured logger
-│   └── retry.ts          Exponential backoff with jitter
+│   ├── retry.ts          Exponential backoff with jitter
+│   └── server-only.ts    Runtime guard for server-only modules
 ├── prompts/              Markdown prompt templates
 ├── scripts/              CLI scripts (run with tsx)
 ├── Dockerfile            Multi-stage: deps, builder, production
-└── compose.yaml          App + opt-in PostgreSQL
+└── compose.yaml          App and PostgreSQL
 ```
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explicit request; the aggregate `check` script includes them.
+Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explicit request.
 
 | Command          | Description                         |
 | ---------------- | ----------------------------------- |
@@ -41,9 +42,10 @@ Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explic
 | `pnpm lint`      | Lint with ESLint                    |
 | `pnpm lint:fix`  | Lint and apply fixes                |
 | `pnpm format`    | Format with Prettier                |
-| `pnpm test`      | Run Vitest                          |
 | `pnpm typecheck` | Type check without building         |
-| `pnpm check`     | Typecheck, lint, format check, test |
+| `pnpm check`     | Typecheck, lint, and format check   |
+| `pnpm test`      | Run Vitest                          |
+| `pnpm clean`     | Remove build output and type caches |
 
 ### Database
 
@@ -54,11 +56,13 @@ Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explic
 | `pnpm db:push`     | Push schema directly (dev only) |
 | `pnpm db:studio`   | Open Drizzle Studio GUI         |
 
-Start PostgreSQL locally with Docker:
+Start the bundled PostgreSQL on localhost:5432:
 
 ```bash
-docker compose --profile postgres up -d
+docker compose up -d postgres
 ```
+
+To use an external database, set `DATABASE_URL` in `.env`.
 
 ### Scripts
 
@@ -77,18 +81,27 @@ pnpm tsx --env-file=.env scripts/example.ts --input "your text here"
 ### Docker
 
 ```bash
-docker compose up        # start app (requires built image)
-docker compose down      # stop all services
+docker compose up --build   # build and start the app with PostgreSQL
+docker compose down         # stop all services
 ```
+
+Inside Compose the app always connects to the bundled PostgreSQL; other variables come from `.env` when it exists.
+
+### HTTP Endpoints
+
+| Route         | Description                               |
+| ------------- | ----------------------------------------- |
+| `GET /livez`  | Liveness: the process is serving requests |
+| `GET /readyz` | Readiness: the database answers a query   |
 
 ## Configuration
 
 Configured via environment variables. Copy `.env.example` to `.env` to get started.
 
-| Variable              | Required | Default       | Description                                                                                   |
-| --------------------- | -------- | ------------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | Yes      | —             | PostgreSQL connection URL                                                                     |
-| `OPENROUTER_API_KEY`  | Yes      | —             | OpenRouter API key                                                                            |
-| `LOG_LEVEL`           | No       | `info`        | debug, info, warn, error                                                                      |
-| `NODE_ENV`            | No       | `development` | development, production, test                                                                 |
-| `SKIP_ENV_VALIDATION` | No       | —             | Set to `true` to bypass env validation at startup (CI / `next build` without runtime secrets) |
+| Variable              | Required | Default       | Description                                                                               |
+| --------------------- | -------- | ------------- | ----------------------------------------------------------------------------------------- |
+| `DATABASE_URL`        | Yes      | —             | PostgreSQL connection URL                                                                 |
+| `OPENROUTER_API_KEY`  | Yes      | —             | OpenRouter API key                                                                        |
+| `LOG_LEVEL`           | No       | `info`        | debug, info, warn, error                                                                  |
+| `NODE_ENV`            | No       | `development` | development, production, test                                                             |
+| `SKIP_ENV_VALIDATION` | No       | —             | Set to `true` to leave the required variables unvalidated (CI and builds without secrets) |
