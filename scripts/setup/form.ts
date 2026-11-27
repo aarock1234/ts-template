@@ -1,5 +1,4 @@
-import { createInterface } from 'node:readline/promises';
-import type { Interface } from 'node:readline/promises';
+import { createInterface } from 'node:readline';
 
 import { features, selectionOf } from './features';
 import type { Selection } from './features';
@@ -10,19 +9,22 @@ export type Choices = {
 	selection: Selection;
 };
 
+// prints a question and resolves with the line typed in reply.
+type AnswerReader = (question: string) => Promise<string>;
+
 const NEGATIVE_ANSWERS = ['n', 'no'];
 
 // asks for a line of text. an empty answer keeps the default.
-async function ask(prompt: Interface, question: string, defaultAnswer: string): Promise<string> {
-	const answer = await prompt.question(`${question} [${defaultAnswer}] `);
+async function ask(readAnswer: AnswerReader, question: string, defaultAnswer: string): Promise<string> {
+	const answer = await readAnswer(`${question} [${defaultAnswer}] `);
 
 	return answer.trim() || defaultAnswer;
 }
 
 // asks a yes/no question. an empty answer keeps the default.
-async function confirm(prompt: Interface, question: string, defaultAnswer: boolean): Promise<boolean> {
+async function confirm(readAnswer: AnswerReader, question: string, defaultAnswer: boolean): Promise<boolean> {
 	const hint = defaultAnswer ? 'Y/n' : 'y/N';
-	const answer = await prompt.question(`${question} [${hint}] `);
+	const answer = await readAnswer(`${question} [${hint}] `);
 	const normalizedAnswer = answer.trim().toLowerCase();
 
 	if (normalizedAnswer === '') {
@@ -35,23 +37,38 @@ async function confirm(prompt: Interface, question: string, defaultAnswer: boole
 // asks what to call the project and which features to keep, starting from the initial
 // choices. returns undefined when the user declines to apply the changes.
 export async function askChoices(initial: Choices): Promise<Choices | undefined> {
-	const prompt = createInterface({
+	const input = createInterface({
 		input: process.stdin,
-		output: process.stdout,
 	});
 
+	// reading through the iterator keeps lines that arrive before they are asked for,
+	// so answers piped in all at once are consumed one question at a time.
+	const lines = input[Symbol.asyncIterator]();
+
+	const readAnswer: AnswerReader = async question => {
+		process.stdout.write(question);
+
+		const line = await lines.next();
+
+		if (line.done) {
+			throw new Error('input ended before every question was answered');
+		}
+
+		return line.value;
+	};
+
 	try {
-		const name = await ask(prompt, 'project name', initial.name);
+		const name = await ask(readAnswer, 'project name', initial.name);
 		const keptFeatures = new Map<string, boolean>();
 
 		for (const feature of features) {
 			const question = `keep ${feature.label}? (${feature.description})`;
-			const isKept = await confirm(prompt, question, initial.selection[feature.name]);
+			const isKept = await confirm(readAnswer, question, initial.selection[feature.name]);
 
 			keptFeatures.set(feature.name, isKept);
 		}
 
-		const isConfirmed = await confirm(prompt, 'apply changes?', true);
+		const isConfirmed = await confirm(readAnswer, 'apply changes?', true);
 
 		if (!isConfirmed) {
 			return undefined;
@@ -62,6 +79,6 @@ export async function askChoices(initial: Choices): Promise<Choices | undefined>
 			selection: selectionOf(feature => keptFeatures.get(feature.name) ?? initial.selection[feature.name]),
 		};
 	} finally {
-		prompt.close();
+		input.close();
 	}
 }
