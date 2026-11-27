@@ -9,7 +9,10 @@ import { assertServerOnly } from '@/lib/server-only';
 
 assertServerOnly('lib/ai/prompts');
 
-const PROMPTS_DIR = join(import.meta.dirname, '../../prompts');
+// resolved from the working directory, not this file: a bundled server module no longer
+// sits beside the source tree, while Next.js, the standalone server, and scripts all run
+// from the project root.
+const PROMPTS_DIR = join(process.cwd(), 'prompts');
 const DIRECTIVE_PATTERN = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 
 type PromptVars = Record<string, string>;
