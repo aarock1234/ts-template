@@ -4,7 +4,7 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 RUN corepack enable pnpm
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # builder: build the Next.js app
@@ -33,6 +33,6 @@ USER node
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-	CMD wget -q -O /dev/null http://localhost:3000/api/health || exit 1
+	CMD wget -q -O /dev/null http://127.0.0.1:3000/livez || exit 1
 
 CMD ["node", "server.js"]
