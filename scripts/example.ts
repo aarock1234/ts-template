@@ -40,7 +40,6 @@ const summarySchema = z
 	.meta({
 		title: 'DocumentSummary',
 		description: 'a structured summary of a document',
-		strict: true,
 	});
 
 async function run(signal: AbortSignal): Promise<void> {
@@ -50,13 +49,13 @@ async function run(signal: AbortSignal): Promise<void> {
 		throw new Error('--input is required');
 	}
 
-	const log = logger.child({ script: 'example' });
-	const modelId = values.model ?? DEFAULT_MODEL;
+	const log = logger.child({
+		script: 'example',
+	});
 
 	log.info(
 		{
-			input: values.input,
-			model: modelId,
+			model: values.model,
 		},
 		'starting'
 	);
@@ -71,7 +70,7 @@ async function run(signal: AbortSignal): Promise<void> {
 		},
 	];
 	const structuredOptions = {
-		model: openrouter(modelId),
+		model: openrouter(values.model),
 		system,
 		messages,
 		providerOptions: providerOptions.reasoningOff,
@@ -80,7 +79,7 @@ async function run(signal: AbortSignal): Promise<void> {
 
 	const result = await structured(summarySchema, structuredOptions);
 
-	log.info({ result }, 'done');
+	log.info('done');
 	console.log(JSON.stringify(result, null, 2));
 }
 
@@ -89,7 +88,15 @@ const controller = new AbortController();
 process.on('SIGINT', () => controller.abort());
 process.on('SIGTERM', () => controller.abort());
 
-run(controller.signal).catch((error: unknown) => {
-	logger.error({ err: error }, 'script failed');
-	process.exit(1);
-});
+try {
+	await run(controller.signal);
+} catch (error) {
+	logger.error(
+		{
+			err: error,
+		},
+		'script failed'
+	);
+
+	process.exitCode = 1;
+}
