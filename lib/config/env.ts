@@ -21,44 +21,27 @@ export const LogLevel = {
 
 export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
 
-const nodeEnvValues = Object.values(NodeEnv) as [NodeEnv, ...NodeEnv[]];
-const logLevelValues = Object.values(LogLevel) as [LogLevel, ...LogLevel[]];
+// set SKIP_ENV_VALIDATION=true to build without runtime secrets (CI, `next build` in Docker).
+const shouldSkipValidation = process.env.SKIP_ENV_VALIDATION === 'true';
+
+// marks a value that only exists at runtime. it is validated normally, and left empty
+// when validation is skipped, so modules that read it at import time can still load.
+function runtimeSecret(schema: z.ZodType<string>): z.ZodType<string> {
+	return shouldSkipValidation ? schema.catch('') : schema;
+}
 
 const envSchema = z.object({
-	NODE_ENV: z.enum(nodeEnvValues).default(NodeEnv.DEVELOPMENT),
-	DATABASE_URL: z.url(),
-	OPENROUTER_API_KEY: z.string().min(1),
-	LOG_LEVEL: z.enum(logLevelValues).default(LogLevel.INFO),
-});
-
-const skippedEnvSchema = envSchema.pick({
-	NODE_ENV: true,
-	LOG_LEVEL: true,
+	NODE_ENV: z.enum(NodeEnv).default(NodeEnv.DEVELOPMENT),
+	LOG_LEVEL: z.enum(LogLevel).default(LogLevel.INFO),
+	DATABASE_URL: runtimeSecret(z.url()),
+	OPENROUTER_API_KEY: runtimeSecret(z.string().min(1)),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
 // parses and validates environment variables at module load.
-// prints a human-readable report before re-throwing so first-run failures are obvious.
-// set SKIP_ENV_VALIDATION=true to bypass in CI (e.g. `next build` without runtime secrets).
+// reports every invalid variable at once so first-run failures are obvious.
 function parseEnv(): Env {
-	if (process.env.SKIP_ENV_VALIDATION === 'true') {
-		const result = skippedEnvSchema.safeParse(process.env);
-
-		if (!result.success) {
-			throw result.error;
-		}
-
-		// still apply defaults so non-secret consumers (pino, etc.) don't crash;
-		// required fields fall through as empty strings; runtime consumers will fail loudly if used.
-		return {
-			NODE_ENV: result.data.NODE_ENV,
-			DATABASE_URL: process.env.DATABASE_URL ?? '',
-			OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY ?? '',
-			LOG_LEVEL: result.data.LOG_LEVEL,
-		};
-	}
-
 	const result = envSchema.safeParse(process.env);
 
 	if (result.success) {
