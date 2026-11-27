@@ -32,6 +32,8 @@ ts-template/
 
 ## Development
 
+Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explicit request; the aggregate `check` script includes them.
+
 | Command          | Description                         |
 | ---------------- | ----------------------------------- |
 | `pnpm dev`       | Start Next.js dev server            |

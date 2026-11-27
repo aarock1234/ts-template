@@ -11,7 +11,6 @@ coverage
 !.env.example
 .agents
 skills-lock.json
-.llm
 .cache
 .eslintcache
 *.log
