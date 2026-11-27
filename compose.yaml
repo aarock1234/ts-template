@@ -4,15 +4,18 @@ services:
         env_file:
             - path: .env
               required: false
+        # [database]
         environment:
             DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app
-        ports:
-            - '3000:3000'
         depends_on:
             postgres:
                 condition: service_healthy
+        # [/database]
+        ports:
+            - '3000:3000'
         restart: unless-stopped
 
+    # [database]
     postgres:
         image: postgres:18-alpine
         environment:
@@ -29,6 +32,9 @@ services:
             interval: 5s
             timeout: 5s
             retries: 5
+    # [/database]
 
+# [database]
 volumes:
     postgres-data:
+# [/database]

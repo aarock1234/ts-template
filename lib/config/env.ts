@@ -21,6 +21,7 @@ export const LogLevel = {
 
 export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
 
+// [runtime-secrets]
 // set SKIP_ENV_VALIDATION=true to build without runtime secrets (CI, `next build` in Docker).
 const shouldSkipValidation = process.env.SKIP_ENV_VALIDATION === 'true';
 
@@ -30,11 +31,12 @@ function runtimeSecret(schema: z.ZodType<string>): z.ZodType<string> {
 	return shouldSkipValidation ? schema.catch('') : schema;
 }
 
+// [/runtime-secrets]
 const envSchema = z.object({
 	NODE_ENV: z.enum(NodeEnv).default(NodeEnv.DEVELOPMENT),
 	LOG_LEVEL: z.enum(LogLevel).default(LogLevel.INFO),
-	DATABASE_URL: runtimeSecret(z.url()),
-	OPENROUTER_API_KEY: runtimeSecret(z.string().min(1)),
+	DATABASE_URL: runtimeSecret(z.url()), // [database]
+	OPENROUTER_API_KEY: runtimeSecret(z.string().min(1)), // [ai]
 });
 
 export type Env = z.infer<typeof envSchema>;
