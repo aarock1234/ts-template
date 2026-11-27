@@ -5,6 +5,7 @@ on:
     push:
         branches:
             - main
+    workflow_call:
 
 permissions:
     contents: read
@@ -34,6 +35,9 @@ jobs:
 
             - name: Check
               run: pnpm check
+
+            - name: Generated files are current
+              run: git diff --exit-code
 
             - name: Test
               run: pnpm test
