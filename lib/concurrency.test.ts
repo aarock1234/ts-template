@@ -20,7 +20,9 @@ describe('mapConcurrent', () => {
 
 				return item * 2;
 			},
-			{ concurrency: 2 }
+			{
+				concurrency: 2,
+			}
 		);
 
 		expect(result).toEqual([2, 4, 6, 8]);
@@ -31,9 +33,11 @@ describe('mapConcurrent', () => {
 		const items = [1];
 		const mapper = vi.fn().mockResolvedValue(1);
 
-		await expect(mapConcurrent(items, mapper, { concurrency: 0 })).rejects.toThrow(
-			'concurrency must be a positive integer'
-		);
+		await expect(
+			mapConcurrent(items, mapper, {
+				concurrency: 0,
+			})
+		).rejects.toThrow('concurrency must be a positive integer');
 		expect(mapper).not.toHaveBeenCalled();
 	});
 
@@ -42,7 +46,11 @@ describe('mapConcurrent', () => {
 		controller.abort();
 		const mapper = vi.fn().mockResolvedValue(1);
 
-		await expect(mapConcurrent([1, 2, 3], mapper, { signal: controller.signal })).rejects.toThrow();
+		await expect(
+			mapConcurrent([1, 2, 3], mapper, {
+				signal: controller.signal,
+			})
+		).rejects.toThrow();
 		expect(mapper).not.toHaveBeenCalled();
 	});
 
@@ -78,7 +86,11 @@ describe('mapConcurrent', () => {
 			return item * 2;
 		});
 
-		await expect(mapConcurrent([1, 2, 3], mapper, { concurrency: 1 })).rejects.toThrow('failed item');
+		await expect(
+			mapConcurrent([1, 2, 3], mapper, {
+				concurrency: 1,
+			})
+		).rejects.toThrow('failed item');
 	});
 });
 
@@ -97,13 +109,17 @@ describe('mapConcurrentSettled', () => {
 
 				return item;
 			},
-			{ concurrency: 2 }
+			{
+				concurrency: 2,
+			}
 		);
 
 		expect(result[0]).toEqual({
 			status: 'fulfilled',
 			value: 1,
 		});
-		expect(result[1]).toMatchObject({ status: 'rejected' });
+		expect(result[1]).toMatchObject({
+			status: 'rejected',
+		});
 	});
 });

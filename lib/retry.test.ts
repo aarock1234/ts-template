@@ -6,7 +6,9 @@ describe('retry', () => {
 	it('returns the value on first success', async () => {
 		const operation = vi.fn().mockResolvedValue('ok');
 
-		const result = await retry(operation, { maxAttempts: 3 });
+		const result = await retry(operation, {
+			maxAttempts: 3,
+		});
 
 		expect(result).toBe('ok');
 		expect(operation).toHaveBeenCalledTimes(1);
@@ -57,14 +59,22 @@ describe('retry', () => {
 		const controller = new AbortController();
 		controller.abort();
 
-		await expect(retry(operation, { signal: controller.signal })).rejects.toThrow();
+		await expect(
+			retry(operation, {
+				signal: controller.signal,
+			})
+		).rejects.toThrow();
 		expect(operation).not.toHaveBeenCalled();
 	});
 
 	it('rejects invalid retry options before running the function', async () => {
 		const operation = vi.fn().mockResolvedValue('ok');
 
-		await expect(retry(operation, { maxAttempts: 0 })).rejects.toThrow('maxAttempts must be a positive integer');
+		await expect(
+			retry(operation, {
+				maxAttempts: 0,
+			})
+		).rejects.toThrow('maxAttempts must be a positive integer');
 		expect(operation).not.toHaveBeenCalled();
 	});
 });

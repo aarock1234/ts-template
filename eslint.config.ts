@@ -1,6 +1,7 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import stylistic from '@stylistic/eslint-plugin';
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import nextTypeScript from 'eslint-config-next/typescript';
 
@@ -9,6 +10,14 @@ const rootDir = dirname(fileURLToPath(import.meta.url));
 const parserOptions = {
 	projectService: true,
 	tsconfigRootDir: rootDir,
+};
+
+// every nonempty object literal and object type is written one property per line.
+// destructuring bindings and named imports are not records and stay compact.
+const expandedRecord = {
+	singleLine: {
+		maxItems: 0,
+	},
 };
 
 const config = [
@@ -21,6 +30,9 @@ const config = [
 		files: ['**/*.{ts,tsx}'],
 		languageOptions: {
 			parserOptions,
+		},
+		plugins: {
+			'@stylistic': stylistic,
 		},
 		rules: {
 			'@typescript-eslint/no-explicit-any': 'error',
@@ -40,6 +52,20 @@ const config = [
 				'error',
 				{
 					argsIgnorePattern: '^_',
+				},
+			],
+			'@stylistic/list-style': [
+				'error',
+				{
+					overrides: {
+						'()': 'off',
+						'[]': 'off',
+						'<>': 'off',
+						'{}': 'off',
+						ObjectExpression: expandedRecord,
+						TSTypeLiteral: expandedRecord,
+						TSInterfaceBody: expandedRecord,
+					},
 				},
 			],
 		},
