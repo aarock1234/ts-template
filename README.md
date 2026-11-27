@@ -1,6 +1,12 @@
 # ts-template
 
-An opinionated, AI-first TypeScript project template. Batteries included: structured and streaming LLM output via [AI SDK](https://ai-sdk.dev), typed markdown prompts, PostgreSQL via [Drizzle](https://orm.drizzle.team), structured logging, and CLI scripting.
+An opinionated, AI-first TypeScript project template on [Next.js](https://nextjs.org). Batteries included:
+
+- structured and streaming LLM output via [AI SDK](https://ai-sdk.dev), with typed markdown prompts <!-- [ai] -->
+- PostgreSQL via [Drizzle](https://orm.drizzle.team) <!-- [database] -->
+- a multi-stage Docker build and a Compose stack <!-- [docker] -->
+- validated environment config, structured logging with request IDs, and typed error responses
+- retry and bounded-concurrency helpers, and CLI scripting
 
 <!-- [setup] -->
 
@@ -102,9 +108,15 @@ To use an external database, set `DATABASE_URL` in `.env`.
 
 ### Scripts
 
-Run CLI scripts with the `script` helper (loads `.env` if present via `--env-file-if-exists`):
+Run a CLI script with the `script` helper, which loads `.env` when it exists:
+
+```bash
+pnpm script scripts/your-script.ts
+```
 
 <!-- [ai] -->
+
+`scripts/example.ts` summarizes text into structured output:
 
 ```bash
 pnpm script scripts/example.ts --input "your text here"
@@ -112,7 +124,7 @@ pnpm script scripts/example.ts --input "your text here"
 
 <!-- [/ai] -->
 
-Or invoke `tsx` directly if you need different env loading:
+Invoke `tsx` directly if you need different env loading:
 
 ```bash
 pnpm tsx --env-file=.env scripts/your-script.ts
