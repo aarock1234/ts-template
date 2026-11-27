@@ -60,7 +60,7 @@ async function run(signal: AbortSignal): Promise<void> {
 		'starting'
 	);
 
-	const system = loadPrompt('example', {
+	const instructions = loadPrompt('example', {
 		RESPONSE_SCHEMA: schemaBlock(summarySchema),
 	});
 	const messages: ModelMessage[] = [
@@ -71,7 +71,7 @@ async function run(signal: AbortSignal): Promise<void> {
 	];
 	const structuredOptions = {
 		model: openrouter(values.model),
-		system,
+		instructions,
 		messages,
 		providerOptions: providerOptions.reasoningOff,
 		abortSignal: signal,

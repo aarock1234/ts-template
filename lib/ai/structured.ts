@@ -1,45 +1,47 @@
-import { generateText, Output } from 'ai';
-import type { CallSettings, LanguageModel, Prompt } from 'ai';
+import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output } from 'ai';
+import type { LanguageModel, LanguageModelCallOptions, Prompt, RequestOptions } from 'ai';
 import type { ProviderOptions } from '@ai-sdk/provider-utils';
 import type { z } from 'zod';
 
 import { retry } from '@/lib/retry';
 
-type StructuredOptions = CallSettings &
+type StructuredOptions = LanguageModelCallOptions &
+	Omit<RequestOptions, 'timeout'> &
 	Prompt & {
 		model: LanguageModel;
 		providerOptions?: ProviderOptions;
+		// extra attempts when the model's answer does not match the schema.
 		retries?: number;
 	};
 
 // generates structured output from an LLM using a Zod schema.
-// wraps generateText + Output.object with retry and a null-output guard.
-// Output.object already validates against the schema, so no second parse is needed.
-export async function structured<T extends z.ZodType>(schema: T, options: StructuredOptions): Promise<z.infer<T>> {
-	const { retries = 2, ...generateParams } = options;
+// the AI SDK validates the answer and retries transient request failures itself (maxRetries),
+// so this helper only asks again when the model's answer is missing or invalid.
+export async function structured<T>(schema: z.ZodType<T>, options: StructuredOptions): Promise<T> {
+	const { retries = 2, ...generateOptions } = options;
 
-	const retryOptions = {
-		maxAttempts: retries + 1,
-		signal: generateParams.abortSignal,
-	};
 	const output = Output.object({
 		schema,
 		name: schema.meta()?.title,
 		description: schema.meta()?.description,
 	});
 
-	const generateStructuredText = async () => {
+	const generateStructuredOutput = async (): Promise<T> => {
 		const result = await generateText({
-			...generateParams,
+			...generateOptions,
 			output,
 		});
 
-		if (!result.output) {
-			throw new Error('model returned no structured output');
-		}
-
-		return result.output as z.infer<T>;
+		return result.output;
 	};
 
-	return retry(generateStructuredText, retryOptions);
+	return retry(generateStructuredOutput, {
+		maxAttempts: retries + 1,
+		signal: generateOptions.abortSignal,
+		shouldRetry: isInvalidOutput,
+	});
+}
+
+function isInvalidOutput(error: unknown): boolean {
+	return NoObjectGeneratedError.isInstance(error) || NoOutputGeneratedError.isInstance(error);
 }
