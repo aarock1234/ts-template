@@ -1,13 +1,14 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { loadEnvFile } from 'node:process';
 
 import { defineConfig } from 'drizzle-kit';
 
-const envPath = resolve(import.meta.dirname, '.env');
+// drizzle-kit loads this file as CommonJS, where import.meta.dirname is undefined,
+// so the path is resolved from the working directory that pnpm runs scripts in.
+const ENV_PATH = '.env';
 
-if (existsSync(envPath)) {
-	loadEnvFile(envPath);
+if (existsSync(ENV_PATH)) {
+	loadEnvFile(ENV_PATH);
 }
 
 // drizzle-kit runs outside the Next.js app and only needs DATABASE_URL.
