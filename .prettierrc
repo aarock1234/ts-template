@@ -6,6 +6,7 @@
 	"tabWidth": 4,
 	"useTabs": true,
 	"bracketSpacing": true,
+	"objectWrap": "preserve",
 	"arrowParens": "avoid",
 	"endOfLine": "lf"
 }

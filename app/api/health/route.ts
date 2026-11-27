@@ -9,10 +9,24 @@ export async function GET(): Promise<Response> {
 	try {
 		await db.execute(sql`SELECT 1`);
 
-		return Response.json({ status: 'ok' });
+		return Response.json({
+			status: 'ok',
+		});
 	} catch (error) {
-		logger.error({ err: error }, 'health check failed');
+		logger.error(
+			{
+				err: error,
+			},
+			'health check failed'
+		);
 
-		return Response.json({ status: 'error' }, { status: 503 });
+		return Response.json(
+			{
+				status: 'error',
+			},
+			{
+				status: 503,
+			}
+		);
 	}
 }
