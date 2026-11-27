@@ -22,7 +22,9 @@ if (env.NODE_ENV !== NodeEnv.PRODUCTION) {
 	globalForDb.__postgresClient__ = client;
 }
 
-export const db = drizzle(client, { schema });
+export const db = drizzle(client, {
+	schema,
+});
 
 // closes the underlying postgres client. call this from CLI scripts before exit.
 export async function closeDb(): Promise<void> {

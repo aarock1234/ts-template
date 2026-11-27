@@ -19,11 +19,11 @@ if (!databaseUrl) {
 	throw new Error('DATABASE_URL is not set - drizzle-kit requires it');
 }
 
-const dbCredentials = { url: databaseUrl };
-
 export default defineConfig({
 	schema: './lib/db/schema.ts',
 	out: './lib/db/migrations',
 	dialect: 'postgresql',
-	dbCredentials,
+	dbCredentials: {
+		url: databaseUrl,
+	},
 });

@@ -1,6 +1,8 @@
 import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-const timestampOptions = { withTimezone: true };
+const timestampOptions = {
+	withTimezone: true,
+};
 
 export const documents = pgTable('documents', {
 	id: uuid('id').primaryKey().defaultRandom(),
