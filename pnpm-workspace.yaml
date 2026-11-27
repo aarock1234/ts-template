@@ -2,3 +2,6 @@ allowBuilds:
     esbuild: true
     sharp: true
     unrs-resolver: true
+
+# runs package scripts in a POSIX-like shell on every platform, so `rm -rf` works on Windows.
+shellEmulator: true
