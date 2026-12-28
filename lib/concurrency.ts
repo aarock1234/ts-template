@@ -15,6 +15,7 @@ export async function mapConcurrent<T, R>(
 	options: ConcurrencyOptions = {}
 ): Promise<R[]> {
 	const limit = makeLimit(options);
+	options.signal?.throwIfAborted();
 
 	const tasks = items.map(item =>
 		limit(() => {
@@ -35,6 +36,7 @@ export async function mapConcurrentSettled<T, R>(
 	options: ConcurrencyOptions = {}
 ): Promise<PromiseSettledResult<R>[]> {
 	const limit = makeLimit(options);
+	options.signal?.throwIfAborted();
 
 	const tasks = items.map(item =>
 		limit(async (): Promise<PromiseSettledResult<R>> => {
@@ -48,6 +50,8 @@ export async function mapConcurrentSettled<T, R>(
 					value,
 				};
 			} catch (reason) {
+				options.signal?.throwIfAborted();
+
 				return {
 					status: 'rejected',
 					reason,
@@ -56,7 +60,10 @@ export async function mapConcurrentSettled<T, R>(
 		})
 	);
 
-	return Promise.all(tasks);
+	const results = await Promise.all(tasks);
+	options.signal?.throwIfAborted();
+
+	return results;
 }
 
 function makeLimit(options: ConcurrencyOptions) {

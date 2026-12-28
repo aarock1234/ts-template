@@ -57,7 +57,7 @@ Edit `.env` with your own values first; [Configuration](#configuration) lists th
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) for repository instructions. Detailed language guidance lives in the local [typescript-style skill](.agents/skills/typescript-style/SKILL.md). Tests require an explicit request.
+Read [AGENTS.md](AGENTS.md) for repository instructions. Tests require an explicit request.
 
 | Command          | Description                         |
 | ---------------- | ----------------------------------- |

@@ -41,7 +41,7 @@ export async function retry<T>(operation: () => Promise<T>, options: RetryOption
 			}
 		}
 
-		const ceiling = Math.min(baseDelay * multiplier ** attempt, maxDelay);
+		const ceiling = baseDelay === 0 ? 0 : Math.min(baseDelay * multiplier ** attempt, maxDelay);
 		const delay = Math.random() * ceiling;
 
 		await setTimeout(delay, undefined, {
